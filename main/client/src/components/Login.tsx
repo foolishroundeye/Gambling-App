@@ -1,64 +1,78 @@
-import { useState } from "react";
-import { loginUser, signInWithGoogle, logoutUser } from "../firebase/authService";
-import { useNavigate } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { auth } from "../firebase";
+import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut } from "firebase/auth";
 
-const Login = () => {
+const Login: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
-  const handleLogin = async () => {
-    if (email && password) {
-      await loginUser(email, password);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
       navigate("/home");
-    } else {
-      console.log("Please enter email and password");
+    } catch (error: any) {
+      setError(error.message);
     }
   };
 
   const handleGoogleLogin = async () => {
-    await signInWithGoogle();
-    navigate("/home");
+    setError(null);
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+      navigate("/home");
+    } catch (error: any) {
+      setError(error.message);
+    }
+  };
 
+  const handleLogout = async () => {
+    setError(null);
+    try {
+      await signOut(auth);
+      navigate("/login"); // Redirect to login page after logout
+    } catch (error: any) {
+      setError(error.message);
+    }
   };
 
   return (
-    <div className="login-container">
-      <h2>Login</h2>
-      <form>
-        <div className="form-group">
-          <label htmlFor="email">Email</label>
+    <div className="container">
+      <div className="form-wrapper">
+        <h1>Login</h1>
+        <form onSubmit={handleLogin}>
           <input
             type="email"
-            id="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            placeholder="Email"
             required
           />
-        </div>
-        <div className="form-group">
-          <label htmlFor="password">Password</label>
           <input
             type="password"
-            id="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            placeholder="Password"
             required
           />
-        </div>
-        <button type="button" onClick={handleLogin} className="login-button">
-          Login
-        </button>
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          className="google-login-button"
-        >
+          <button type="submit">Login</button>
+        </form>
+        <button onClick={handleGoogleLogin} className="google-login-button">
           Sign in with Google
         </button>
-        <button type="button" onClick={logoutUser} className="logout-button">
+        <button onClick={handleLogout} className="logout-button">
           Logout
         </button>
-      </form>
+        {error && <p className="error-message">{error}</p>}
+        <p>
+          Need an account? <Link to="/">Register</Link>
+        </p>
+      </div>
     </div>
   );
 };

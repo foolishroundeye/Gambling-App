@@ -1,23 +1,13 @@
-import React, { useState, useEffect } from "react";// Import the CSS file
+import React from 'react';
+import { useBalance } from './BalanceContext';
 
 const Wallet: React.FC = () => {
-  const [balance, setBalance] = useState<number>(() => {
-    return parseFloat(localStorage.getItem("balance") || "1000");
-  });
-
-  useEffect(() => {
-    const updateBalance = () => {
-      setBalance(parseFloat(localStorage.getItem("balance") || "1000"));
-    };
-
-    window.addEventListener("storage", updateBalance);
-    return () => window.removeEventListener("storage", updateBalance);
-  }, []);
+  const { balance } = useBalance();
 
   return (
     <div className="wallet-container">
       <div className="wallet-content">
-        <h2>Wallet Balance: ${balance.toFixed(2)}</h2>
+        <h2>Wallet Balance: ${balance !== null ? balance.toFixed(2) : 'Loading...'}</h2>
       </div>
     </div>
   );

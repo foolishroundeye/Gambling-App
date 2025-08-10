@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useBalance } from "./BalanceContext";
 
 const WIDTH = 650;
 const HEIGHT = 650;
@@ -93,16 +94,12 @@ class Ball {
   }
 }
 
+
 const GameCanvas = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [balls, setBalls] = useState<Ball[]>([]);
-  const [balance, setBalance] = useState<number>(() => {
-    return parseFloat(localStorage.getItem("balance") || "1000");
-  });
-
-  useEffect(() => {
-    localStorage.setItem("balance", balance.toString());
-  }, [balance]);
+  const { balance, updateBalance } = useBalance();
+  const [betAmount, setBetAmount] = useState<number>(10);
 
   const obstacles: Obstacle[] = Array.from({ length: 12 }, (_, row) => {
     return Array.from({ length: row + 1 }, (_, col) => {
@@ -121,12 +118,9 @@ const GameCanvas = () => {
     value: 1 / Math.pow(i + 1, 2),
   }));
 
-  const onSinkHit = (value: number) => {
-    setBalance((prevBalance) => {
-      const newBalance = prevBalance + value;
-      localStorage.setItem("balance", newBalance.toString());
-      return newBalance;
-    });
+  const onSinkHit = (multiplier: number) => {
+    const winnings = betAmount * multiplier;
+    updateBalance(winnings);
   };
 
   useEffect(() => {
@@ -169,11 +163,16 @@ const GameCanvas = () => {
   }, [balls, balance]);
 
   const addBall = () => {
-    const randomVelocity = (Math.random() - 0.5) * pad(0.4); // Small random horizontal push
-    setBalls((prev) => [
-      ...prev,
-      new Ball(pad(WIDTH / 2 + 13), pad(50), ballRadius, "#ff6347", randomVelocity),
-    ]);
+    if (balance !== null && balance >= betAmount) {
+      updateBalance(-betAmount); // Deduct the bet amount
+      const randomVelocity = (Math.random() - 0.5) * pad(0.4);
+      setBalls((prev) => [
+        ...prev,
+        new Ball(pad(WIDTH / 2 + 13), pad(50), ballRadius, "#ff6347", randomVelocity),
+      ]);
+    } else {
+      alert("Insufficient balance to place the bet.");
+    }
   };
 
   return (
@@ -186,6 +185,9 @@ const GameCanvas = () => {
         <Link to="/wallet">
           <button className="wallet-button">Wallet</button>
         </Link>
+        <div className="balance-display">
+          Balance: ${balance !== null ? balance.toFixed(2) : 'Loading...'}
+        </div>
       </div>
 
       {/* Home Content */}
@@ -197,9 +199,21 @@ const GameCanvas = () => {
             height={HEIGHT}
             className="game-canvas"
           ></canvas>
-          <button className="add-ball-button" onClick={addBall}>
-            Add Ball
-          </button>
+          <div className="controls">
+            <div className="bet-control">
+                <label htmlFor="bet">Bet Amount:</label>
+                <input
+                    type="number"
+                    id="bet"
+                    value={betAmount}
+                    onChange={(e) => setBetAmount(Number(e.target.value))}
+                    min="1"
+                />
+            </div>
+            <button className="add-ball-button" onClick={addBall}>
+                Place Bet
+            </button>
+          </div>
         </div>
       </div>
     </div>

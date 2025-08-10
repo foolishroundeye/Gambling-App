@@ -1,47 +1,62 @@
-import { useState } from "react";
-import { registerUser } from "../firebase/authService";
-import { useNavigate } from "react-router-dom";
-const Register = () => {
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { auth } from "../firebase";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+
+const Register: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
-  const handleRegister = async () => {
-    if (email && password) {
-      await registerUser(email, password);
-      navigate("/login");
-    } else {
-      console.log("Please enter email and password");
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      // Initialize user in the backend
+      const token = await user.getIdToken();
+      await fetch('http://localhost:3000/api/user/init', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      navigate("/home");
+    } catch (error: any) {
+      setError(error.message);
     }
   };
 
   return (
-    <div className="login-container">
-      <h2>Register</h2>
-      <form>
-        <div className="form-group">
-          <label htmlFor="email">Email</label>
+    <div className="container">
+      <div className="form-wrapper">
+        <h1>Register</h1>
+        <form onSubmit={handleRegister}>
           <input
             type="email"
-            id="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            placeholder="Email"
             required
           />
-        </div>
-        <div className="form-group">
-          <label htmlFor="password">Password</label>
           <input
             type="password"
-            id="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            placeholder="Password"
             required
           />
-        </div>
-        <button type="button" onClick={handleRegister} className="login-button">
-          Register
-        </button>
-      </form>
+          <button type="submit">Register</button>
+        </form>
+        {error && <p className="error-message">{error}</p>}
+        <p>
+          Already have an account? <Link to="/login">Login</Link>
+        </p>
+      </div>
     </div>
   );
 };
